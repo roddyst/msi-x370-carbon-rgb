@@ -46,8 +46,8 @@ Hinweis: Die EXE ist eine Windows-GUI-Anwendung (kein Konsolenfenster beim Autos
 Ausgabe, aber der Prompt kommt sofort zurück. Mit `start /wait msirgb …` wartet `cmd`. In PowerShell geht `msirgb … | Out-Host`.
 
 ## SignalRGB-Plugin
-[`signalrgb/MSI_X370_Gaming_Pro_Carbon_SMBus.js`](signalrgb/MSI_X370_Gaming_Pro_Carbon_SMBus.js) steuert die Onboard-LEDs direkt aus
-SignalRGB (11 LEDs auf dem Canvas, Zonen-Kalibrierung eingebaut). Kein PawnIO-Modul nötig, SignalRGB bringt den SMBus-Zugriff mit.
+[`signalrgb/MSI_SMBus_Motherboard_Controller_0x7A32.js`](signalrgb/MSI_SMBus_Motherboard_Controller_0x7A32.js) steuert die
+Onboard-LEDs direkt aus SignalRGB (ab 2.4.66). Kein PawnIO-Modul nötig, SignalRGB bringt den SMBus-Zugriff mit.
 Datei nach `%userprofile%\Documents\WhirlwindFX\Plugins\` kopieren und SignalRGB neu starten. Vorher
 `msirgb --uninstall-autostart`, damit nicht zwei Programme auf den Controller schreiben. Details: [`signalrgb/README.md`](signalrgb/README.md).
 

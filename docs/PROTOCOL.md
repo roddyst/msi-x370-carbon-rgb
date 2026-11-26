@@ -263,3 +263,40 @@ Helligkeit, um das Gamma zu bestimmen.
 - `--install-autostart` legt die geplante Aufgabe `msirgb-apply` an: Auslöser Anmeldung (+15 s) und
   `Microsoft-Windows-Power-Troubleshooter` Event 1 = Aufwachen aus Standby (+10 s). Läuft mit höchsten Privilegien und
   führt `--apply --config … --log --i-know-what-im-doing` aus. Das Log landet in `msirgb.log` neben der config.
+
+---
+
+## 11. Erkenntnisse aus dem SignalRGB-Plugin (getestet 26.11.2026)
+
+### 11.1 Verhalten des Controllers
+- **Übernahme der Farbe:** Nach dem Einschalten (`0x9F ← 2`) werden Farb-Updates über 0x88–0x8A zuverlässig übernommen. Mit den
+  Einstellungen in 11.3 wechseln die Farben auch ohne erneutes `0x9F` pro Update. In einer frühen Plugin-Fassung (Header immer
+  komplett, 30 ms Pause, Commit 3×) kam ohne `0x9F` vor jeder Farbe nur die erste Farbe an. Die Ursache ist nicht geklärt.
+- **Register werden gehalten:** Masken (0x80–0x83) und Auswahl (0x70/0x71) behalten ihren Wert. Unveränderte Register muss man nicht
+  neu schreiben. Ein Farb-Update besteht dann aus den geänderten Masken-Bytes, R, G und B (B = Commit), im Mittel 5,3 Writes.
+- **Mehrere Zonen, eine Farbe:** Masken lassen sich ODER-verknüpfen. Eine Farbe für mehrere Zonen ist ein einziger Commit.
+  Verschiedene Farben brauchen je einen eigenen Commit.
+- **Kein Auto-Increment:** Ein SMBus-Word-Write auf 0x88 setzt nur 0x88, das zweite Byte geht nicht nach 0x89. Word- und Block-Writes
+  sind daher unbrauchbar, nur Byte-Writes funktionieren. Ein Block-Write würde zusätzlich ein Längenbyte voranstellen.
+- **Firmware-Fade:** Farbwechsel werden im Controller weich übergeblendet (Rot → Blau über Pink/Lila). Für statische Farben schreibt
+  MSI nur 0x88–0x8A. Ein Register für die Überblendzeit gibt es dort nicht.
+- **NAKs nach dem Commit:** Direkt nach einem Commit lehnt der Controller gelegentlich den nächsten Write ab. 1 ms Pause nach dem Commit
+  und eine Wiederholung nach 1 ms beheben das vollständig.
+
+### 11.2 Alle Register, die MBAPI an Slave 0x52 schreibt
+| Register | Bedeutung |
+|---|---|
+| 0x70, 0x71 | Auswahl (V2: 0) |
+| 0x78 | Mono/All an/aus (`0xFF`, mit 0x70/0x71 als Gruppe) |
+| 0x80–0x83 | Zonen-Masken |
+| 0x88–0x8A | R, G, B (0x8A = Commit) |
+| 0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96, 0x99, 0x9E | Effekte: Atmen, Blinken, Marquee, Meteor, Stack, Regenbogen, Lightning, Doppelblinken, Musik |
+| 0x9F | Zone an (2) / aus (0) |
+| 0xE0–0xE5 | Effekt-Parameter (Speed usw.), nur zusammen mit den Effekt-Befehlen |
+| 0x24, 0x8F, 0xE7–0xFD | nur in den Nicht-V2-/Renesas-Funktionen, beim MS-7A32 nicht benutzt |
+
+`SMBus_Engine.dll` kann Word- (HSTCNT 0x4C) und Block-Writes (0x54). MBAPI benutzt für 0x52 aber nur Byte-Data-Writes (0x48).
+
+### 11.3 Gemessenes Timing in SignalRGB
+Einstellungen: Delay 0, Commit 1, Commit-Pause 1 ms, Rand zusammengefasst, 4 Zonen. Ergebnis: 2,1 ms pro Write, ca. 37 ms pro Render,
+14 Renders/s, 5,3 Writes pro Update. Alle gelegentlichen NAKs wurden durch die Wiederholung behoben.

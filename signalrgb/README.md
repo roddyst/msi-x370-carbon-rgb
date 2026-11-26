@@ -1,38 +1,62 @@
 # SignalRGB-Plugin: MSI X370 Gaming Pro Carbon (MS-7A32)
 
-Steuert die Onboard-LEDs über den Mystic-Light-V2-Controller am FCH-SMBus (7-Bit 0x29), siehe [`../docs/PROTOCOL.md`](../docs/PROTOCOL.md).
+Steuert die Onboard-LEDs über den Mystic-Light-V2-Controller am FCH-SMBus (PIIX4, Basis 0x0B00, 7-Bit-Adresse 0x29).
+Protokoll: [`../docs/PROTOCOL.md`](../docs/PROTOCOL.md).
+
+## Voraussetzungen
+- SignalRGB ab **2.4.66**: Das Plugin nutzt das Modul `@SignalRGB/systeminfo` für den Board-Namen.
+- Den Autostart des eigenen Tools entfernen: `msirgb --uninstall-autostart`. Die MSI-Software darf nicht laufen,
+  sonst schreiben zwei Programme auf den Controller.
 
 ## Installation
-1. Autostart des eigenen Tools entfernen, damit es nicht dazwischenschreibt:
-   `msirgb --uninstall-autostart`. MSI-Software (Gaming APP / Dragon Center) darf ebenfalls nicht laufen.
-2. `MSI_X370_Gaming_Pro_Carbon_SMBus.js` nach `%userprofile%\Documents\WhirlwindFX\Plugins\` kopieren.
-3. SignalRGB komplett beenden (Tray) und neu starten. Das Board erscheint unter „Geräte“ und kann auf das Layout gezogen werden.
+1. `MSI_SMBus_Motherboard_Controller_0x7A32.js` nach `%userprofile%\Documents\WhirlwindFX\Plugins\` kopieren.
+   Eine ältere Plugin-Datei (`MSI_X370_Gaming_Pro_Carbon_SMBus.js`) dort vorher löschen, sonst erscheint das Board doppelt.
+2. SignalRGB komplett beenden (auch im Tray) und neu starten.
 
 ## LEDs auf dem Canvas (5 × 9)
 | LED | Maske 80–83 | Position |
 |---|---|---|
-| I/O-Blende | 00,00,FF,00 | oben links |
-| Rand LED 1–7 | 00,01…40,00,00 | rechte Spalte, oben → unten |
+| I/O Shroud | 00,00,FF,00 | oben links |
+| Edge LEDs (Standard: zusammengefasst) | 00,7F,00,00 | rechts |
+| Edge LED 1–7 (einzeln) | 00,01…40,00,00 | rechte Spalte, oben → unten |
 | Logo | 00,80,00,00 | unten rechts |
-| Unten links | FF,00,00,00 | unten links |
-| JRGB | 00,00,00,FF | Mitte (standardmäßig aus) |
+| Lower Left | FF,00,00,00 | unten links |
+| JRGB Header | 00,00,00,FF | Mitte (standardmäßig aus, ungetestet) |
 
 ## Einstellungen
-- **Zonen-Kalibrierung**: rechnet die SignalRGB-Farbe mit den gemessenen Gains in Rohwerte um (#6A00F9 → Logo/IO AA00C8,
-  Rand 180088, Unten links 0800FF). Die Werte stehen in `CAL` oben in der Datei. Grün ist ungemessen, „Unten links“ ist vorläufig.
-- **Pause nach jedem Write / Commit-Wiederholungen**: Standard wie MSI (30 ms, 3×). Ein Zonen-Update dauert damit ca. 0,3 s.
-  Für flüssigere Effekte kann man z. B. 5 ms / 1× versuchen. Das ist auf der Hardware **noch nicht getestet**.
-- **Max. Zonen-Updates pro Frame**: begrenzt, wie lange ein Render-Frame blockiert. Geänderte Zonen werden reihum geschrieben.
-- **Änderungsschwelle**: Eine Zone wird nur neu geschrieben, wenn sich ein Kanal um mehr als diesen Wert ändert.
+| Einstellung | Standard | Bedeutung |
+|---|---|---|
+| Edge LEDs | Combined | `Individual` zeigt die 7 Rand-LEDs einzeln, ist aber doppelt so langsam |
+| Enable Per-Zone Color Calibration | aus | R/G/B-Gain je Zone in %, neutral 100 |
+| Update Sequence | Optimized | überspringt unveränderte Register; `Standard` = komplette MSI-Sequenz |
+| Send Zone-On With Every Color Update | aus | nur nötig, falls Farben nicht mehr wechseln |
+| Pause After Commit | 1 ms | der Controller lehnt direkt nach einem Commit gelegentlich einen Write ab |
+| Delay After Each SMBus Write | 0 ms | MSI nutzt 30 ms |
+| Commit Repeats | 1 | MSI sendet 3× |
+| Max Zone Updates Per Frame | 11 | |
+| Color Change Threshold | 2 | Zone wird erst ab dieser Änderung neu geschrieben |
+| Log Timing Every 5 Seconds | aus | Bus-Zeiten und Fehler ins SignalRGB-Log |
+
+Kalibrierwerte, die bei mir zu den Lüftern (SignalRGB #6A00F9) passen:
+
+| Zone | R | G | B |
+|---|---|---|---|
+| Logo und I/O | 160 | 100 | 80 |
+| Edge | 23 | 100 | 55 |
+| Lower Left | 8 | 100 | 102 |
 
 ## Erkennung und Sperren
-- **Scan** (nur lesend): AMD-Bus, Basis **0x0B00** (0x0B20 wird ignoriert), DDR4-SPD an 0x50–0x53 (Byte 2 = 0x0C),
-  0x29 antwortet (ACK) und sieht nicht wie ein SPD aus.
-- **Board**: In `Initialize()` muss `device.getMotherboardName()` „7A32“ oder „X370 GAMING PRO CARBON“ enthalten (wie im
-  offiziellen Asus-SMBus-Plugin). Sonst gibt es keinen einzigen Write. SubVendor/SubDevice werden nicht benutzt, weil
-  SignalRGB auf AMD PIIX4 dort 0 liefert.
-- **Gesperrt**: 0x30–0x37, 0x39/0x3A (ENE-RAM-RGB), 0x50–0x57. Geschrieben wird nur an 0x29.
+- **Board-Name:** `systeminfo.GetMotherboardInfo().model` muss „7A32“ oder „X370 GAMING PRO CARBON“ enthalten. Das wird vor jedem
+  Buszugriff geprüft, und vor dem ersten Write noch einmal.
+- **Scan (nur lesend):** AMD-Bus mit Basis 0x0B00 (0x0B20 wird ignoriert), DDR4-SPD an 0x50–0x53, 0x29 antwortet (ACK) und sieht nicht
+  wie ein SPD aus.
+- **Geschrieben wird nur an 0x29**, jedes Update unter `TransactionLock()`. Gesperrt: 0x30–0x37, 0x39/0x3A (ENE-RAM-RGB), 0x50–0x57.
+
+## Bekannte Einschränkungen
+- **Firmware-Fade:** Der Controller blendet Farben selbst über (Rot → Blau über Pink/Lila). Das Board hinkt deshalb schnellen
+  Effekten und dem RAM hinterher. In der MSI-Software gibt es kein Register für die Überblendzeit.
+- **Nur Byte-Writes:** Der Controller zählt Registeradressen nicht hoch. Word- und Block-Writes gehen nicht.
+- **Timing:** etwa 2,1 ms pro SMBus-Write, etwa 37 ms pro Durchgang mit den Standardwerten.
 
 ## Fehlersuche
-Alle Scan-Schritte stehen im SignalRGB-Log mit `MS-7A32 scan:`. Steht dort „Basis nicht lesbar. Bus-API: …“, bitte die
-Liste melden. Dann prüft das Plugin die Basis über die richtige Funktion statt über den Busnamen.
+Die Scan-Schritte stehen im SignalRGB-Log mit `MS-7A32:`. Mit „Log Timing Every 5 Seconds“ kommen alle 5 s Zeilen `Timing:` und `Settings:` dazu.
