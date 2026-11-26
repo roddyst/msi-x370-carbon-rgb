@@ -45,6 +45,12 @@ Mit „Ich weiß, was ich tue“ und „Schreiben freigeben“ wird die Live-Vor
 Hinweis: Die EXE ist eine Windows-GUI-Anwendung (kein Konsolenfenster beim Autostart). In `cmd` erscheint die
 Ausgabe, aber der Prompt kommt sofort zurück. Mit `start /wait msirgb …` wartet `cmd`. In PowerShell geht `msirgb … | Out-Host`.
 
+## SignalRGB-Plugin
+[`signalrgb/MSI_X370_Gaming_Pro_Carbon_SMBus.js`](signalrgb/MSI_X370_Gaming_Pro_Carbon_SMBus.js) steuert die Onboard-LEDs direkt aus
+SignalRGB (11 LEDs auf dem Canvas, Zonen-Kalibrierung eingebaut). Kein PawnIO-Modul nötig, SignalRGB bringt den SMBus-Zugriff mit.
+Datei nach `%userprofile%\Documents\WhirlwindFX\Plugins\` kopieren und SignalRGB neu starten. Vorher
+`msirgb --uninstall-autostart`, damit nicht zwei Programme auf den Controller schreiben. Details: [`signalrgb/README.md`](signalrgb/README.md).
+
 ## Sicherheitsregeln (fest im Code)
 - Write nur auf 7-Bit **0x29**. 0x30–0x37 und 0x50–0x57 (SPD/SPA) werden verweigert.
 - Der FCH-SMBus-Port wird nie umgeschaltet. Bei Port ≠ 0 oder Basis ≠ 0xB00 ist Schreiben gesperrt.
