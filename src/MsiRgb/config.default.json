@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "target": "6A00F9",
+  "zones": {
+    "links": {
+      "enabled": true,
+      "mode": "static",
+      "color": "0800FF",
+      "brightness": 1,
+      "calibrated": false
+    },
+    "rand": {
+      "enabled": true,
+      "mode": "static",
+      "color": "180088",
+      "brightness": 1,
+      "calibrated": false
+    },
+    "logo": {
+      "enabled": true,
+      "mode": "static",
+      "color": "AA00C8",
+      "brightness": 1,
+      "calibrated": false
+    },
+    "io": {
+      "enabled": true,
+      "mode": "static",
+      "color": "AA00C8",
+      "brightness": 1,
+      "calibrated": false
+    },
+    "jrgb": {
+      "enabled": false,
+      "mode": "static",
+      "color": "6A00F9",
+      "brightness": 1,
+      "calibrated": true
+    },
+    "rand1": {
+      "enabled": false,
+      "mode": "static",
+      "color": "180088",
+      "brightness": 1,
+      "calibrated": false
+    },
+    "rand2": {
+      "enabled": false,
+      "mode": "static",
+      "color": "180088",
+      "brightness": 1,
+      "calibrated": false
+    },
+    "rand3": {
+      "enabled": false,
+      "mode": "static",
+      "color": "180088",
+      "brightness": 1,
+      "calibrated": false
+    },
+    "rand4": {
+      "enabled": false,
+      "mode": "static",
+      "color": "180088",
+      "brightness": 1,
+      "calibrated": false
+    },
+    "rand5": {
+      "enabled": false,
+      "mode": "static",
+      "color": "180088",
+      "brightness": 1,
+      "calibrated": false
+    },
+    "rand6": {
+      "enabled": false,
+      "mode": "static",
+      "color": "180088",
+      "brightness": 1,
+      "calibrated": false
+    },
+    "rand7": {
+      "enabled": false,
+      "mode": "static",
+      "color": "180088",
+      "brightness": 1,
+      "calibrated": false
+    }
+  },
+  "calibration": {
+    "links": {
+      "gain": [
+        0.0755,
+        1,
+        1.0241
+      ],
+      "gamma": [
+        1,
+        1,
+        1
+      ],
+      "note": "vorl\u00E4ufig: 0800FF bei #6A00F9 noch nicht passend, Rot sehr stark; G ungemessen"
+    },
+    "rand": {
+      "gain": [
+        0.2264,
+        1,
+        0.5462
+      ],
+      "gamma": [
+        1,
+        1,
+        1
+      ],
+      "note": "#6A00F9 -\u003E 180088 passt; G ungemessen"
+    },
+    "logo": {
+      "gain": [
+        1.6038,
+        1,
+        0.8032
+      ],
+      "gamma": [
+        1,
+        1,
+        1
+      ],
+      "note": "#6A00F9 -\u003E AA00C8 passt (milchige Abdeckung); G ungemessen"
+    },
+    "io": {
+      "gain": [
+        1.6038,
+        1,
+        0.8032
+      ],
+      "gamma": [
+        1,
+        1,
+        1
+      ],
+      "note": "#6A00F9 -\u003E AA00C8 passt (milchige Abdeckung); G ungemessen"
+    },
+    "jrgb": {
+      "gain": [
+        1,
+        1,
+        1
+      ],
+      "gamma": [
+        1,
+        1,
+        1
+      ],
+      "note": "nicht gemessen (nichts angeschlossen)"
+    }
+  }
+}
